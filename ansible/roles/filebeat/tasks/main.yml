@@ -1,0 +1,147 @@
+---
+- name: Check Filebeat package on controller
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}/../files/packages/filebeat-{{ elastic_stack_version }}-amd64.deb"
+  delegate_to: localhost
+  become: false
+  register: filebeat_local_package
+  run_once: true
+
+- name: Require Filebeat package on controller
+  ansible.builtin.assert:
+    that:
+      - filebeat_local_package.stat.exists
+    fail_msg: Filebeat package is missing in ansible/files/packages.
+  run_once: true
+
+- name: Detect installed Filebeat version
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - -W
+      - '-f=${Version}'
+      - filebeat
+  register: filebeat_installed_version
+  changed_when: false
+  failed_when: false
+
+- name: Install requested Filebeat version
+  when: >-
+    filebeat_installed_version.rc != 0 or
+    filebeat_installed_version.stdout != elastic_stack_version
+  block:
+    - name: Copy Filebeat package
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../files/packages/filebeat-{{ elastic_stack_version }}-amd64.deb"
+        dest: "/tmp/filebeat-{{ elastic_stack_version }}-amd64.deb"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install Filebeat package
+      ansible.builtin.apt:
+        deb: "/tmp/filebeat-{{ elastic_stack_version }}-amd64.deb"
+        state: present
+
+    - name: Remove temporary Filebeat package
+      ansible.builtin.file:
+        path: "/tmp/filebeat-{{ elastic_stack_version }}-amd64.deb"
+        state: absent
+
+- name: Install Filebeat configuration
+  ansible.builtin.template:
+    src: filebeat.yml.j2
+    dest: /etc/filebeat/filebeat.yml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart Filebeat
+
+- name: Enable Filebeat Nginx module
+  ansible.builtin.template:
+    src: nginx.yml.j2
+    dest: /etc/filebeat/modules.d/nginx.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Filebeat
+
+- name: Wait for Elasticsearch from web servers
+  ansible.builtin.uri:
+    url: "http://{{ elasticsearch_host }}:{{ elasticsearch_port }}/_cluster/health"
+    method: GET
+    status_code: 200
+  register: filebeat_elasticsearch_check
+  until: filebeat_elasticsearch_check.status | default(0) == 200
+  retries: 30
+  delay: 5
+
+- name: Validate Filebeat configuration
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/filebeat
+      - test
+      - config
+      - -c
+      - /etc/filebeat/filebeat.yml
+  changed_when: false
+
+- name: Test Filebeat Elasticsearch output
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/filebeat
+      - test
+      - output
+      - -c
+      - /etc/filebeat/filebeat.yml
+  changed_when: false
+
+- name: Check Filebeat data stream
+  ansible.builtin.uri:
+    url: >-
+      http://{{ elasticsearch_host }}:{{ elasticsearch_port }}/_data_stream/filebeat-{{ elastic_stack_version }}
+    method: GET
+    status_code:
+      - 200
+      - 404
+  register: filebeat_data_stream
+  run_once: true
+
+- name: Load Filebeat index management
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/filebeat
+      - setup
+      - --index-management
+      - -c
+      - /etc/filebeat/filebeat.yml
+  when: filebeat_data_stream.status == 404
+  run_once: true
+  changed_when: false
+
+- name: Load Filebeat Nginx ingest pipelines
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/filebeat
+      - setup
+      - --pipelines
+      - --modules
+      - nginx
+      - -M
+      - nginx.access.enabled=true
+      - -M
+      - nginx.error.enabled=true
+      - -c
+      - /etc/filebeat/filebeat.yml
+  run_once: true
+  changed_when: false
+
+- name: Enable and start Filebeat
+  ansible.builtin.systemd:
+    name: filebeat
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply Filebeat handlers
+  ansible.builtin.meta: flush_handlers

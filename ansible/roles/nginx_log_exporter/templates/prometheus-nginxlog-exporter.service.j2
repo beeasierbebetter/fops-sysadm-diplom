@@ -1,0 +1,25 @@
+[Unit]
+Description=NGINX Log Exporter for Prometheus
+Documentation=https://github.com/martin-helmich/prometheus-nginxlog-exporter
+Wants=network-online.target
+After=network-online.target nginx.service
+
+[Service]
+Type=simple
+User=nginx_log_exporter
+Group=nginx_log_exporter
+SupplementaryGroups=adm
+
+ExecStart=/usr/sbin/prometheus-nginxlog-exporter \
+  -config-file /etc/prometheus-nginxlog-exporter.hcl
+
+Restart=on-failure
+RestartSec=5s
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

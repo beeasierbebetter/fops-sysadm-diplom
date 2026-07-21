@@ -1,0 +1,8 @@
+---
+- import_playbook: web.yml
+- import_playbook: exporters.yml
+- import_playbook: prometheus.yml
+- import_playbook: grafana.yml
+- import_playbook: elasticsearch.yml
+- import_playbook: filebeat.yml
+- import_playbook: kibana.yml

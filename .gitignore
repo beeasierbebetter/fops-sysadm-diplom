@@ -1,0 +1,57 @@
+# Terraform
+
+terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# tfvars
+*.tfvars
+*.tfvars.json
+!terraform.tfvars.example
+
+# Ansible
+
+# Secrets & vault-files
+**/host_vars/**/vault.yml
+**/group_vars/**/vault.yml
+*.vault.yml
+vault_pass*
+.vault_pass*
+
+# Inventory
+ansible/inventory.ini
+!ansible/inventory/.gitkeep
+
+# Ansible retry-files & cache
+*.retry
+.ansible/
+ansible/*.retry
+
+# Packages
+ansible/files/packages/*.deb
+ansible/files/packages/*.deb.sha512
+ansible/files/packages/*.rpm
+
+# System & IDE
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Logs & temp
+*.log
+*.tmp
+*.bak

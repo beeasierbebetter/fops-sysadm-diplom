@@ -1,0 +1,55 @@
+---
+- name: Install Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create website directory
+  ansible.builtin.file:
+    path: /var/www/diploma
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy static website
+  ansible.builtin.copy:
+    src: index.html
+    dest: /var/www/diploma/index.html
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install Nginx virtual host
+  ansible.builtin.template:
+    src: diploma.conf.j2
+    dest: /etc/nginx/sites-available/diploma
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload Nginx
+
+- name: Enable diploma virtual host
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/diploma
+    dest: /etc/nginx/sites-enabled/diploma
+    state: link
+  notify: Reload Nginx
+
+- name: Disable default Nginx virtual host
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload Nginx
+
+- name: Validate Nginx configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Enable and start Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

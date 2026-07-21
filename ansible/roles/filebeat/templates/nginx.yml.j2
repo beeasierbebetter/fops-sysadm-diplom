@@ -1,0 +1,13 @@
+- module: nginx
+
+  access:
+    enabled: true
+    var.paths:
+      - /var/log/nginx/access.log
+      - /var/log/nginx/access.log.1
+
+  error:
+    enabled: true
+    var.paths:
+      - /var/log/nginx/error.log
+      - /var/log/nginx/error.log.1

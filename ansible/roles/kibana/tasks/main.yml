@@ -1,0 +1,100 @@
+---
+- name: Check Kibana package on controller
+  ansible.builtin.stat:
+    path: "{{ playbook_dir }}/../files/packages/kibana-{{ elastic_stack_version }}-amd64.deb"
+  delegate_to: localhost
+  become: false
+  register: kibana_local_package
+  run_once: true
+
+- name: Require Kibana package on controller
+  ansible.builtin.assert:
+    that:
+      - kibana_local_package.stat.exists
+    fail_msg: Kibana package is missing in ansible/files/packages.
+  run_once: true
+
+- name: Detect installed Kibana version
+  ansible.builtin.command:
+    argv:
+      - dpkg-query
+      - -W
+      - '-f=${Version}'
+      - kibana
+  register: kibana_installed_version
+  changed_when: false
+  failed_when: false
+
+- name: Install requested Kibana version
+  when: >-
+    kibana_installed_version.rc != 0 or
+    kibana_installed_version.stdout != elastic_stack_version
+  block:
+    - name: Copy Kibana package
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../files/packages/kibana-{{ elastic_stack_version }}-amd64.deb"
+        dest: "/tmp/kibana-{{ elastic_stack_version }}-amd64.deb"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install Kibana package
+      ansible.builtin.apt:
+        deb: "/tmp/kibana-{{ elastic_stack_version }}-amd64.deb"
+        state: present
+
+    - name: Remove temporary Kibana package
+      ansible.builtin.file:
+        path: "/tmp/kibana-{{ elastic_stack_version }}-amd64.deb"
+        state: absent
+
+- name: Install Kibana configuration
+  ansible.builtin.template:
+    src: kibana.yml.j2
+    dest: /etc/kibana/kibana.yml
+    owner: root
+    group: kibana
+    mode: "0660"
+  notify: Restart Kibana
+
+- name: Create Kibana systemd override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/kibana.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure Kibana memory limit
+  ansible.builtin.template:
+    src: override.conf.j2
+    dest: /etc/systemd/system/kibana.service.d/override.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Kibana
+
+- name: Enable and start Kibana
+  ansible.builtin.systemd:
+    name: kibana
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply Kibana handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait until Kibana is ready
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ kibana_port }}/api/status"
+    method: GET
+    return_content: true
+    status_code: 200
+  register: kibana_status
+  until: kibana_status.status | default(0) == 200
+  retries: 120
+  delay: 5
+
+- name: Show Kibana status
+  ansible.builtin.debug:
+    msg: "Kibana is ready on port {{ kibana_port }}"

@@ -1,0 +1,6 @@
+---
+- name: Restart Nginx Log Exporter
+  ansible.builtin.systemd:
+    name: prometheus-nginxlog-exporter
+    state: restarted
+    daemon_reload: true

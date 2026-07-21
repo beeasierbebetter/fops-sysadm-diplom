@@ -1,0 +1,91 @@
+---
+- name: Install Grafana package dependencies
+  ansible.builtin.apt:
+    name:
+      - adduser
+      - ca-certificates
+      - curl
+      - libfontconfig1
+      - musl
+      - xz-utils
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Download Grafana OSS DEB package from GitHub
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/grafana/grafana/releases/download/v{{ grafana_version }}/grafana_{{ grafana_version }}_{{ grafana_package_build }}_linux_amd64.deb
+    dest: >-
+      /tmp/grafana_{{ grafana_version }}_{{ grafana_package_build }}_linux_amd64.deb
+    checksum: "sha256:{{ grafana_package_sha256 }}"
+    mode: "0644"
+
+- name: Install Grafana OSS DEB package
+  ansible.builtin.apt:
+    deb: >-
+      /tmp/grafana_{{ grafana_version }}_{{ grafana_package_build }}_linux_amd64.deb
+    state: present
+
+- name: Create Grafana provisioning directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: grafana
+    mode: "0750"
+  loop:
+    - /etc/grafana/provisioning
+    - /etc/grafana/provisioning/datasources
+    - /etc/grafana/provisioning/dashboards
+    - /var/lib/grafana/dashboards
+
+- name: Install Grafana configuration
+  ansible.builtin.template:
+    src: grafana.ini.j2
+    dest: /etc/grafana/grafana.ini
+    owner: root
+    group: grafana
+    mode: "0640"
+  no_log: true
+  notify: Restart Grafana
+
+- name: Provision Prometheus datasource
+  ansible.builtin.template:
+    src: prometheus-datasource.yml.j2
+    dest: /etc/grafana/provisioning/datasources/prometheus.yml
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Restart Grafana
+
+- name: Provision Grafana dashboard provider
+  ansible.builtin.template:
+    src: dashboards-provider.yml.j2
+    dest: /etc/grafana/provisioning/dashboards/diploma.yml
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Restart Grafana
+
+- name: Provision diploma dashboard
+  ansible.builtin.template:
+    src: diploma-overview.json.j2
+    dest: /var/lib/grafana/dashboards/diploma-overview.json
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Restart Grafana
+
+- name: Check Prometheus availability from Grafana VM
+  ansible.builtin.uri:
+    url: "http://{{ hostvars['prometheus']['ansible_host'] }}:9090/-/ready"
+    method: GET
+    status_code: 200
+
+- name: Enable and start Grafana
+  ansible.builtin.systemd:
+    name: grafana-server
+    enabled: true
+    state: started
+    daemon_reload: true

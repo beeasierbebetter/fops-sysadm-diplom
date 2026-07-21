@@ -1,0 +1,33 @@
+filebeat.config.modules:
+  path: ${path.config}/modules.d/*.yml
+  reload.enabled: false
+
+setup.template.settings:
+  index.number_of_shards: 1
+  index.number_of_replicas: 0
+
+setup.ilm.enabled: true
+
+setup.kibana:
+  host: "http://{{ kibana_host }}:{{ kibana_port }}"
+
+output.elasticsearch:
+  hosts:
+    - "http://{{ elasticsearch_host }}:{{ elasticsearch_port }}"
+  worker: 1
+  bulk_max_size: 256
+
+queue.mem:
+  events: 1024
+  flush.min_events: 256
+  flush.timeout: 5s
+
+processors:
+  - add_host_metadata: ~
+  - add_fields:
+      target: ""
+      fields:
+        project: "{{ elastic_project_name }}"
+        environment: "diploma"
+
+logging.level: info

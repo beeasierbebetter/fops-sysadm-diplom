@@ -1,0 +1,330 @@
+{% macro panel(id, title, x, y, expr, legend, unit, min_value, max_value, warning, critical) -%}
+{
+  "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+  },
+  "fieldConfig": {
+    "defaults": {
+      "color": {
+        "mode": "palette-classic"
+      },
+      "custom": {
+        "drawStyle": "line",
+        "fillOpacity": 10,
+        "lineWidth": 2,
+        "showPoints": "never",
+        "spanNulls": true,
+        "thresholdsStyle": {
+          "mode": "line"
+        }
+      },
+      "mappings": [],
+      {% if max_value is not none %}
+      "max": {{ max_value }},
+      {% endif %}
+      {% if min_value is not none %}
+      "min": {{ min_value }},
+      {% endif %}
+      "thresholds": {
+        "mode": "absolute",
+        "steps": [
+          {
+            "color": "green",
+            "value": null
+          }
+          {% if warning is not none %}
+          ,{
+            "color": "orange",
+            "value": {{ warning }}
+          }
+          {% endif %}
+          {% if critical is not none %}
+          ,{
+            "color": "red",
+            "value": {{ critical }}
+          }
+          {% endif %}
+        ]
+      },
+      "unit": {{ unit | to_json }}
+    },
+    "overrides": []
+  },
+  "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": {{ x }},
+    "y": {{ y }}
+  },
+  "id": {{ id }},
+  "options": {
+    "legend": {
+      "calcs": [
+        "lastNotNull",
+        "mean",
+        "max"
+      ],
+      "displayMode": "table",
+      "placement": "bottom",
+      "showLegend": true
+    },
+    "tooltip": {
+      "mode": "multi",
+      "sort": "desc"
+    }
+  },
+  "targets": [
+    {
+      "editorMode": "code",
+      "expr": {{ expr | to_json }},
+      "legendFormat": {{ legend | to_json }},
+      "range": true,
+      "refId": "A"
+    }
+  ],
+  "title": {{ title | to_json }},
+  "type": "timeseries"
+}
+{%- endmacro %}
+
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {{ panel(
+      1,
+      'CPU Utilization',
+      0,
+      0,
+      '100 * (1 - avg by (server) (rate(node_cpu_seconds_total{job="node-exporter",mode="idle"}[5m])))',
+      '{{server}}',
+      'percent',
+      0,
+      100,
+      70,
+      90
+    ) }},
+
+    {{ panel(
+      2,
+      'CPU Saturation',
+      12,
+      0,
+      '100 * avg by (server) (node_load1{job="node-exporter"}) / count by (server) (node_cpu_seconds_total{job="node-exporter",mode="idle"})',
+      '{{server}}',
+      'percent',
+      0,
+      200,
+      70,
+      100
+    ) }},
+
+    {{ panel(
+      3,
+      'CPU Errors / Throttling',
+      0,
+      8,
+      'sum by (server) (rate(node_cpu_core_throttles_total{job="node-exporter"}[5m])) or (1 - max by (server) (up{job="node-exporter"}))',
+      '{{server}}',
+      'ops',
+      0,
+      none,
+      0.01,
+      0.1
+    ) }},
+
+    {{ panel(
+      4,
+      'RAM Utilization',
+      12,
+      8,
+      '100 * (1 - avg by (server) (node_memory_MemAvailable_bytes{job="node-exporter"}) / avg by (server) (node_memory_MemTotal_bytes{job="node-exporter"}))',
+      '{{server}}',
+      'percent',
+      0,
+      100,
+      75,
+      90
+    ) }},
+
+    {{ panel(
+      5,
+      'RAM Saturation: Major Page Faults',
+      0,
+      16,
+      'sum by (server) (rate(node_vmstat_pgmajfault{job="node-exporter"}[5m]))',
+      '{{server}}',
+      'ops',
+      0,
+      none,
+      1,
+      10
+    ) }},
+
+    {{ panel(
+      6,
+      'RAM Errors: OOM Kills',
+      12,
+      16,
+      'sum by (server) (increase(node_vmstat_oom_kill{job="node-exporter"}[5m])) or (0 * max by (server) (up{job="node-exporter"}))',
+      '{{server}}',
+      'short',
+      0,
+      none,
+      0.5,
+      1
+    ) }},
+
+    {{ panel(
+      7,
+      'Disk Utilization',
+      0,
+      24,
+      'max by (server, mountpoint) (100 * (1 - node_filesystem_avail_bytes{job="node-exporter",fstype!~"tmpfs|overlay|squashfs|ramfs"} / node_filesystem_size_bytes{job="node-exporter",fstype!~"tmpfs|overlay|squashfs|ramfs"}))',
+      '{{server}} {{mountpoint}}',
+      'percent',
+      0,
+      100,
+      75,
+      90
+    ) }},
+
+    {{ panel(
+      8,
+      'Disk Saturation',
+      12,
+      24,
+      'max by (server, device) (100 * rate(node_disk_io_time_seconds_total{job="node-exporter",device!~"loop.*|ram.*"}[5m]))',
+      '{{server}} {{device}}',
+      'percent',
+      0,
+      100,
+      70,
+      90
+    ) }},
+
+    {{ panel(
+      9,
+      'Disk Errors',
+      0,
+      32,
+      'max by (server, mountpoint) (node_filesystem_device_error{job="node-exporter"})',
+      '{{server}} {{mountpoint}}',
+      'short',
+      0,
+      1,
+      0.5,
+      1
+    ) }},
+
+    {{ panel(
+      10,
+      'Network Utilization',
+      12,
+      32,
+      'sum by (server) (rate(node_network_receive_bytes_total{job="node-exporter",device!="lo"}[5m]) + rate(node_network_transmit_bytes_total{job="node-exporter",device!="lo"}[5m]))',
+      '{{server}}',
+      'Bps',
+      0,
+      none,
+      10485760,
+      52428800
+    ) }},
+
+    {{ panel(
+      11,
+      'Network Saturation: Dropped Packets',
+      0,
+      40,
+      'sum by (server) (rate(node_network_receive_drop_total{job="node-exporter",device!="lo"}[5m]) + rate(node_network_transmit_drop_total{job="node-exporter",device!="lo"}[5m]))',
+      '{{server}}',
+      'pps',
+      0,
+      none,
+      0.1,
+      1
+    ) }},
+
+    {{ panel(
+      12,
+      'Network Errors',
+      12,
+      40,
+      'sum by (server) (rate(node_network_receive_errs_total{job="node-exporter",device!="lo"}[5m]) + rate(node_network_transmit_errs_total{job="node-exporter",device!="lo"}[5m]))',
+      '{{server}}',
+      'pps',
+      0,
+      none,
+      0.1,
+      1
+    ) }},
+
+    {{ panel(
+      13,
+      'HTTP Response Count',
+      0,
+      48,
+      'sum by (server, status) (rate(http_response_count_total{job="nginx-log-exporter"}[5m]))',
+      '{{server}} HTTP {{status}}',
+      'reqps',
+      0,
+      none,
+      none,
+      none
+    ) }},
+
+    {{ panel(
+      14,
+      'HTTP Response Size',
+      12,
+      48,
+      'sum by (server) (rate(http_response_size_bytes{job="nginx-log-exporter"}[5m]))',
+      '{{server}}',
+      'Bps',
+      0,
+      none,
+      none,
+      none
+    ) }}
+  ],
+  "refresh": "15s",
+  "schemaVersion": 41,
+  "tags": [
+    "devops",
+    "netology",
+    "prometheus",
+    "nginx"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "title": "DevOps Diploma — Web Infrastructure",
+  "uid": "ekotukov-diploma",
+  "version": 1,
+  "weekStart": ""
+}

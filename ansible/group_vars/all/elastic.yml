@@ -1,0 +1,11 @@
+---
+elastic_stack_version: "8.19.19"
+
+elasticsearch_host: "10.10.20.20"
+elasticsearch_port: 9200
+
+kibana_host: "10.10.2.20"
+kibana_port: 5601
+kibana_public_ip: "81.26.191.78"
+
+elastic_project_name: "ekotukov-fops-diplom"

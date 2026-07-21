@@ -1,0 +1,9 @@
+---
+- name: Install monitoring exporters on web servers
+  hosts: web
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: node_exporter
+    - role: nginx_log_exporter

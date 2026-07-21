@@ -1,0 +1,4 @@
+cloud_id  = "your cloud_id"
+folder_id = "your folder_id"
+
+ssh_public_key_path = "absolute path to public key"

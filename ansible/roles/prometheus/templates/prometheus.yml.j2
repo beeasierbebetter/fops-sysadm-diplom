@@ -1,0 +1,43 @@
+---
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+
+  external_labels:
+    project: ekotukov-fops-diplom
+    environment: diploma
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - "127.0.0.1:9090"
+
+  - job_name: node-exporter
+    static_configs:
+      - targets:
+          - "{{ hostvars['web_1']['ansible_host'] }}:9100"
+        labels:
+          server: web-1
+          zone: ru-central1-a
+
+      - targets:
+          - "{{ hostvars['web_2']['ansible_host'] }}:9100"
+        labels:
+          server: web-2
+          zone: ru-central1-d
+
+  - job_name: nginx-log-exporter
+    static_configs:
+      - targets:
+          - "{{ hostvars['web_1']['ansible_host'] }}:4040"
+        labels:
+          server: web-1
+          zone: ru-central1-a
+
+      - targets:
+          - "{{ hostvars['web_2']['ansible_host'] }}:4040"
+        labels:
+          server: web-2
+          zone: ru-central1-d

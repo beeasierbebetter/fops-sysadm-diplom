@@ -1,0 +1,27 @@
+[bastion_hosts]
+bastion ansible_host=${bastion_public_ip}
+
+[web]
+web_1 ansible_host=${web_1_private_ip}
+web_2 ansible_host=${web_2_private_ip}
+
+[monitoring]
+prometheus ansible_host=${prometheus_private_ip}
+grafana ansible_host=${grafana_private_ip}
+
+[logging]
+elasticsearch ansible_host=${elasticsearch_private_ip}
+kibana ansible_host=${kibana_private_ip}
+
+[through_bastion:children]
+web
+monitoring
+logging
+
+[all:vars]
+ansible_user=${vm_user}
+ansible_ssh_private_key_file=${ssh_private_key_path}
+ansible_python_interpreter=/usr/bin/python3
+
+[through_bastion:vars]
+ansible_ssh_common_args='-o ProxyJump=${vm_user}@${bastion_public_ip}'
