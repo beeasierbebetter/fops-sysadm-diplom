@@ -177,7 +177,7 @@ Grafana использует Prometheus как источник данных.
 http://51.250.65.189:3000
 ```
 
-<img src = "img/fops-course-2.png" width = 80%>
+<img src = "img/fops-course-2.png" width = 100%>
 
 Креды хранятся в зашифрованном Ansible Vault
 
@@ -194,7 +194,7 @@ Filebeat установлен на обе web-ВМ и отправляет в El
 
 В Kibana настроен Data View по индекс-паттерну `filebeat-*` и с выбранным time field = `@timestamp`
 
-<img src = "img/fops-course-9.png" width = 80%>
+<img src = "img/fops-course-9.png" width = 100%>
 
 Доступ к Kibana:
 
@@ -202,7 +202,7 @@ Filebeat установлен на обе web-ВМ и отправляет в El
 http://81.26.191.78:5601
 ```
 
-<img src = "img/fops-course-3.png" width = 80%>
+<img src = "img/fops-course-3.png" width = 100%>
 
 Для просмотра access-логов используется фильтр:
 
@@ -475,7 +475,7 @@ curl -v http://51.250.34.231/
 
 Так же вбиваем в адресную строку браузера:
 
-<img src = "img/fops-course-8.png" width = 80%>
+<img src = "img/fops-course-8.png" width = 100%>
 
 Для проверки Prometheus (а он доступен только из внутренней сети) подключаюсь в отдельной сессии терминала:
 
@@ -491,11 +491,11 @@ ssh -J "ekotukov@${BASTION_IP}" \
 http://localhost:9090/targets
 ```
 
-<img src = "img/fops-course-4.png" width = 80%>
+<img src = "img/fops-course-4.png" width = 100%>
 
 Так же проверяю, что метрики в целом поступают:
 
-<img src = "img/fops-course-5.png" width = 80%>
+<img src = "img/fops-course-5.png" width = 100%>
 
 Состояние Elasticsearch:
 
@@ -602,7 +602,7 @@ terraform apply network.tfplan
 Почитав в инете, нашел, что стандартная квота = 2 статичным публичным ip, после чего через саппорт запросил еще один и все поднялось, \
 правда пришлось обновить terraform state командой `terraform apply -refresh-only`
 
-<img src = "img/fops-course-6.png" width = 80%>
+<img src = "img/fops-course-6.png" width = 100%>
 
 Затем создал outputs.tf, чтобы затем переиспользовать полученные после раскатки инфраструктуры данные
 
@@ -642,9 +642,9 @@ Web-серверы, Prometheus и Elasticsearch размещены в прива
 
 После повышения квоты все прекрасно поднялось:
 
-<img src = "img/fops-course-7.png" width = 80%>
+<img src = "img/fops-course-7.png" width = 100%>
 
-<img src = "img/fops-course-10.png" width = 80%>
+<img src = "img/fops-course-10.png" width = 100%>
 
 Ну и добил плейбуком snapshots.tf, плюсом добавив в конце outputs.tf еще одну запись:
 ```
@@ -660,7 +660,7 @@ output "snapshot_schedule_id" {
 Разбирать детально плейбуки Ansible смысла не вижу, писались роли, каждую дергал своим компонентным плейбуком, отлаживал, \
 И в конце объединил их все в один, повторно проверив на идемпотентность:
 
-<img src = "img/fops-course-1.png" width = 80%>
+<img src = "img/fops-course-1.png" width = 100%>
 
 ### Elasticsearch Security
 
